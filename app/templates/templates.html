@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% set active_page = "templates" %}
+{% block title %}Templates · StoryForge{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Templates <span class="title-sparkle">✦</span></h1>
+    <p>Story Intent controls the nature of the work. Implementation Profile controls the technical slice.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/generate">🪄 Generate</a>
+  </div>
+</section>
+
+<section class="template-hero">
+  <div>
+    <h2>Two choices, cleaner Jira items</h2>
+    <p>Pick the work intent first, then the technical profile. This prevents Terraform, Jenkins or AWS keywords from hijacking the generated Story when the actual goal is FinOps, Monitoring, Learning, or Backup Platform readiness.</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/storyforge-lamp.png') }}" alt="">
+</section>
+
+<section class="content-grid two-columns">
+  <article class="pretty-card">
+    <div class="section-heading">
+      <span class="section-icon">✦</span>
+      <div>
+        <h2>Story Intents</h2>
+        <p>Use these to describe the real purpose of the work.</p>
+      </div>
+    </div>
+
+    <div class="template-list">
+      <div class="template-item purple">
+        <h3>Technical Delivery Story</h3>
+        <p>General technical delivery work with concrete implementation, validation and deliverables.</p>
+      </div>
+      <div class="template-item blue">
+        <h3>Terraform / IaC Story</h3>
+        <p>Infrastructure-as-code delivery focused on Terraform modules, backends, variables, outputs and validation.</p>
+      </div>
+      <div class="template-item green">
+        <h3>FinOps Feature Story</h3>
+        <p>Cost allocation, billing dimensions, labels/tags, cost reporting and FinOps governance.</p>
+      </div>
+      <div class="template-item gold">
+        <h3>Learning Enablement Story</h3>
+        <p>Learning, practice, documentation, enablement and follow-up delivery identification.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="pretty-card">
+    <div class="section-heading">
+      <span class="section-icon">☑</span>
+      <div>
+        <h2>Implementation Profiles</h2>
+        <p>Use these to constrain the technical scope.</p>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <div><strong>Auto-detect</strong><span>Let StoryForge infer the profile from the request.</span></div>
+      <div><strong>Terraform / IaC</strong><span>Modules, provider configuration, backends, tfvars, plan/validate outputs.</span></div>
+      <div><strong>API / SDK</strong><span>Contracts, SDK usage, auth, request/response mapping and validation.</span></div>
+      <div><strong>Database / SQL</strong><span>Schema, migrations, SQL queries, data model and database deliverables.</span></div>
+      <div><strong>Jenkins / CI-CD</strong><span>Pipelines, stages, credentials, assumptions, validation and CI/CD docs.</span></div>
+      <div><strong>UI / Frontend</strong><span>Pages, forms, interactions, client validation and display behavior.</span></div>
+      <div><strong>Monitoring / Reporting</strong><span>Metrics, dashboards, alerts, reports and operational visibility.</span></div>
+      <div><strong>Backup Platform</strong><span>PPDM/DDVE requirements, backup data path, readiness and validation.</span></div>
+    </div>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% set active_page = "backlog" %}
+{% block title %}Local Backlog · StoryForge{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Local Backlog <span class="title-sparkle">✦</span></h1>
+    <p>Review, refine and publish generated stories only when they are ready.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/generate">🪄 Generate</a>
+    <a class="soft-button" href="/map">🧭 Map</a>
+    <a class="soft-button" href="/history">↺ History</a>
+  </div>
+</section>
+
+<section class="backlog-toolbar">
+  <form method="get" action="/backlog" class="backlog-filter-form">
+    <label class="field compact-field">
+      <span>Status filter</span>
+      <select name="status" onchange="this.form.submit()">
+        <option value="" {% if not status_filter %}selected{% endif %}>All statuses</option>
+        {% for item_status in backlog_statuses %}
+          <option value="{{ item_status }}" {% if status_filter == item_status %}selected{% endif %}>{{ item_status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </form>
+  <div class="info-strip backlog-info">
+    <span>💡</span>
+    <p>Jira stays clean: generated items live here first, then you publish only the selected, reviewed work.</p>
+  </div>
+</section>
+
+{% if backlog_items %}
+<section class="backlog-list">
+  {% for item in backlog_items %}
+    {% set draft = item.get('draft') or {} %}
+    {% set story = draft.get('story') or {} %}
+    {% set subtasks = draft.get('subtasks') or [] %}
+    {% set issue_type = story.get('issue_type') or 'Story' %}
+    {% set child_label = 'child Stories' if issue_type == 'Epic' else 'subtasks' %}
+    <article class="backlog-card">
+      <div class="backlog-card-main">
+        <div class="backlog-icon">📦</div>
+        <div>
+          <div class="chip-row backlog-chip-row">
+            <span class="chip chip-purple">{{ item.get('status', 'Draft') }}</span>
+            <span class="chip chip-blue">{{ item.get('project_key') or 'No project' }}</span>
+            <span class="chip chip-blue">{{ item.get('generation_mode', 'single_story') }}</span>
+            <span class="chip chip-blue">{{ issue_type }}</span>
+            {% if item.get('parent_id') %}
+              <span class="chip chip-purple">Child Story</span>
+            {% elif item.get('story_count') %}
+              <span class="chip chip-gold">Item {{ item.get('story_index') }} / {{ item.get('story_count') }}</span>
+            {% endif %}
+            {% if item.get('jira_story_key') %}
+              <span class="chip chip-green">{{ item.get('jira_story_key') }}</span>
+            {% endif %}
+            {% if issue_type == 'Epic' %}
+              <span class="chip chip-gold">{{ item.get('child_item_ids', [])|length }} child Stories</span>
+            {% else %}
+              <span class="chip chip-gold">{{ subtasks|length }} {{ child_label }}</span>
+            {% endif %}
+            {% if item.get('generation_usage') %}
+              <span class="chip chip-blue">{{ "{:,}".format(item.get('generation_usage', {}).get('total_tokens', 0)) }} tokens</span>
+            {% endif %}
+          </div>
+          <h2>{{ story.get('summary') or item.get('title') or 'Untitled backlog item' }}</h2>
+          <p class="muted">{{ (item.get('description') or 'No source prompt saved.')[:260] }}{% if (item.get('description') or '')|length > 260 %}...{% endif %}</p>
+          <small class="muted">Updated {{ item.get('updated_at', item.get('created_at', '')) }}</small>
+        </div>
+      </div>
+      <div class="backlog-card-actions">
+        <a class="primary-gradient backlog-open" href="/backlog/{{ item.get('id') }}">Open</a>
+        {% if item.get('status') != 'Published' %}
+          <form method="post" action="/backlog/{{ item.get('id') }}/archive">
+            <button class="mini-button" type="submit">Archive</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="empty-history">
+  <div>📭</div>
+  <h2>No local backlog items yet</h2>
+  <p class="muted">Generate a draft, then click <strong>Save to Backlog</strong> before publishing to Jira.</p>
+  <a class="primary-gradient inline-action" href="/generate">Create first draft</a>
+</section>
+{% endif %}
+{% endblock %}

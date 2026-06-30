@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+{% block title %}Dashboard · StoryForge{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Dashboard <span class="title-sparkle">✦</span></h1>
+    <p>Your StoryForge cockpit: backlog health, Jira readiness, generation activity and token usage.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/generate">🪄 New Story</a>
+    <a class="soft-button" href="/backlog">📦 Backlog</a>
+    <a class="soft-button" href="/history">↺ History</a>
+  </div>
+</section>
+
+<section class="dashboard-grid dashboard-grid-wide">
+  <article class="metric-card metric-purple">
+    <span class="metric-icon">📦</span>
+    <div>
+      <h2>Local Backlog</h2>
+      <p class="metric-status">{{ metrics.backlog_total }}</p>
+      <small>{{ metrics.draft_or_refinement_total }} draft/refinement · {{ metrics.ready_to_publish_total }} ready</small>
+    </div>
+  </article>
+
+  <article class="metric-card metric-green">
+    <span class="metric-icon">🚀</span>
+    <div>
+      <h2>Published</h2>
+      <p class="metric-status">{{ metrics.published_backlog_total }}</p>
+      <small>Backlog items already sent to Jira</small>
+    </div>
+  </article>
+
+  <article class="metric-card metric-blue">
+    <span class="metric-icon">🪄</span>
+    <div>
+      <h2>Generations</h2>
+      <p class="metric-status">{{ metrics.generated_total }}</p>
+      <small>AI/local draft generation events</small>
+    </div>
+  </article>
+
+  <article class="metric-card metric-gold">
+    <span class="metric-icon">🧮</span>
+    <div>
+      <h2>Token Usage</h2>
+      <p class="metric-status">{{ "{:,}".format(metrics.token_totals.total_tokens) }}</p>
+      <small>{{ metrics.token_totals.generations_with_usage }} generations with usage data</small>
+    </div>
+  </article>
+</section>
+
+<section class="content-grid two-columns dashboard-main-grid">
+  <article class="pretty-card dashboard-panel">
+    <div class="section-heading">
+      <span class="section-icon">🧭</span>
+      <div>
+        <h2>Backlog status map</h2>
+        <p>See where generated work is sitting before it reaches Jira.</p>
+      </div>
+    </div>
+
+    <div class="status-map">
+      {% for status_name, count in metrics.status_counts.items()|sort %}
+        <div class="status-map-row">
+          <span>{{ status_name }}</span>
+          <strong>{{ count }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="pretty-card dashboard-panel token-breakdown-card">
+    <div class="section-heading">
+      <span class="section-icon">🧮</span>
+      <div>
+        <h2>Token breakdown</h2>
+        <p>Tracked from provider usage when available; otherwise locally estimated.</p>
+      </div>
+    </div>
+
+    <div class="token-breakdown">
+      <div>
+        <span>Prompt tokens</span>
+        <strong>{{ "{:,}".format(metrics.token_totals.prompt_tokens) }}</strong>
+      </div>
+      <div>
+        <span>Completion tokens</span>
+        <strong>{{ "{:,}".format(metrics.token_totals.completion_tokens) }}</strong>
+      </div>
+      <div>
+        <span>Total tokens</span>
+        <strong>{{ "{:,}".format(metrics.token_totals.total_tokens) }}</strong>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section class="content-grid two-columns dashboard-main-grid">
+  <article class="pretty-card dashboard-panel">
+    <div class="section-heading">
+      <span class="section-icon">📦</span>
+      <div>
+        <h2>Recent backlog items</h2>
+        <p>Latest local drafts, refinements and published items.</p>
+      </div>
+    </div>
+
+    <div class="dashboard-list">
+      {% for item in metrics.recent_backlog %}
+        <a class="dashboard-list-item" href="/backlog/{{ item.id }}">
+          <div>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.project_key }} · {{ item.generation_mode }}{% if item.story_count %} · Story {{ item.story_index }}/{{ item.story_count }}{% endif %} · {{ item.updated_at }}</small>
+          </div>
+          <div class="dashboard-list-meta">
+            <span class="chip chip-purple">{{ item.status }}</span>
+            {% if item.jira_story_key %}<span class="chip chip-green">{{ item.jira_story_key }}</span>{% endif %}
+            <span class="chip chip-gold">{{ "{:,}".format(item.total_tokens) }} tok</span>
+          </div>
+        </a>
+      {% else %}
+        <p class="muted">No backlog items yet. Generate a draft and save it to the local backlog.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="pretty-card dashboard-panel">
+    <div class="section-heading">
+      <span class="section-icon">✨</span>
+      <div>
+        <h2>Recent generations</h2>
+        <p>What StoryForge generated and how many tokens it used.</p>
+      </div>
+    </div>
+
+    <div class="dashboard-list">
+      {% for item in metrics.recent_generations %}
+        <div class="dashboard-list-item static-item">
+          <div>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.generation_mode }} · {{ item.story_intent }} · {{ item.implementation_profile }} · {{ item.created_at }}</small>
+          </div>
+          <div class="dashboard-list-meta">
+            <span class="chip chip-blue">{{ item.model }}</span>
+            <span class="chip chip-gold">{{ "{:,}".format(item.total_tokens) }} tok</span>
+            {% if item.estimated %}<span class="chip chip-purple">estimated</span>{% endif %}
+          </div>
+        </div>
+      {% else %}
+        <p class="muted">No generation events yet.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="content-grid two-columns">
+  <article class="pretty-card">
+    <div class="section-heading">
+      <span class="section-icon">✅</span>
+      <div>
+        <h2>Recommended flow</h2>
+        <p>Create safely, review calmly, then send only clean work to Jira.</p>
+      </div>
+    </div>
+
+    <div class="step-list">
+      <div class="step-item"><span>1</span><div><strong>Generate a draft</strong><p>StoryForge records token usage and readiness quality for every generation.</p></div></div>
+      <div class="step-item"><span>2</span><div><strong>Save to local backlog</strong><p>Keep draft work out of Jira until it is reviewed and refined.</p></div></div>
+      <div class="step-item"><span>3</span><div><strong>Mark Ready to Publish</strong><p>Use the status map to control what is ready for the official backlog.</p></div></div>
+      <div class="step-item"><span>4</span><div><strong>Publish to Jira</strong><p>StoryForge links the local draft to the resulting Jira key.</p></div></div>
+    </div>
+  </article>
+
+  <article class="pretty-card visual-card">
+    <img src="{{ url_for('static', filename='img/storyforge-book.png') }}" alt="">
+    <h2>Clear stories, happy sprints.</h2>
+    <p>Dashboard metrics come from your local history and backlog, so it becomes more useful the more you use StoryForge.</p>
+    <a class="primary-gradient inline-action" href="/generate">Start generating</a>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% set active_page = "generate" %}
+{% block title %}Generate Jira Story · StoryForge{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Generate Jira Item <span class="title-sparkle">✦</span></h1>
+    <p>Create clear, well-structured stories with AI magic.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/templates">🪄 Tips</a>
+    <a class="soft-button" href="/backlog">📦 Backlog</a>
+    <a class="soft-button" href="/history">↺ History</a>
+  </div>
+</section>
+
+<section class="wizard-card">
+  <div class="field-grid">
+    <label class="field">
+      <span>Project Key <small>ⓘ</small></span>
+      <input id="projectKey" type="text" value="{{ default_project_key or 'CVBOH' }}">
+    </label>
+
+    <label class="field">
+      <span>Issue Type <small>ⓘ</small></span>
+      <select id="issueType">
+        {% for item in issue_types %}
+          <option value="{{ item.id }}" {% if item.id == selected_issue_type %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Generation Mode <small>ⓘ</small></span>
+      <select id="generationMode">
+        {% for item in generation_modes %}
+          <option value="{{ item.id }}" {% if item.id == selected_generation_mode %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Story Intent <small>ⓘ</small></span>
+      <select id="storyIntent">
+        {% for item in story_intents %}
+          <option value="{{ item.id }}" {% if item.id == selected_story_intent %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Implementation Profile <small>ⓘ</small></span>
+      <select id="implementationProfile">
+        {% for item in implementation_profiles %}
+          <option value="{{ item.id }}" {% if item.id == selected_implementation_profile %}selected{% endif %}>{{ item.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <div class="prompt-area">
+    <div class="prompt-label">
+      <span>🪄 Describe what you want to build <strong>*</strong></span>
+      <small><span id="charCount">0</span> / 4000</small>
+    </div>
+
+    <div class="requirement-helper">
+      <div class="helper-copy">
+        <strong>Need a better request?</strong>
+        <span>Include goal, scope, out-of-scope, environment, deliverables, validation and dependencies.</span>
+      </div>
+      <div class="helper-actions">
+        <button id="insertShortTemplateButton" class="mini-button helper-button" type="button">Insert short template</button>
+        <button id="insertDetailedTemplateButton" class="mini-button helper-button" type="button">Insert detailed template</button>
+      </div>
+    </div>
+
+    <textarea id="descriptionInput" maxlength="4000" placeholder="Example: Create a sprint-sized Story for a Terraform module that deploys PPDM infrastructure in AWS. Include scope, out-of-scope items, deliverables and validation expectations.">{{ prefill_description or '' }}</textarea>
+    <button id="generateButton" class="wand-button" type="button">✨ Generate Draft</button>
+  </div>
+
+  <div id="requestStatus" class="request-status hidden" role="status" aria-live="polite">
+    <div class="request-status-icon" id="requestStatusIcon">⏳</div>
+    <div>
+      <strong id="requestStatusTitle">Working...</strong>
+      <p id="requestStatusText">StoryForge is processing your request.</p>
+    </div>
+  </div>
+</section>
+
+<section id="resultGrid" class="result-grid">
+  <article class="result-card story-result">
+    <div class="card-title-row">
+      <h2>▣ Generated <span id="parentIssueLabel">Item</span> <span>✦</span></h2>
+      <button id="regenerateButton" class="mini-button" type="button">↻ Regenerate</button>
+    </div>
+
+    <div id="emptyStoryState" class="empty-state">
+      <img class="empty-art book-art" src="{{ url_for('static', filename='img/storyforge-book.png') }}" alt="">
+      <h3>Your generated story will appear here</h3>
+      <p>Fill in the details above and click the wand to work some magic.</p>
+    </div>
+
+    <div id="storyOutput" class="generated-output hidden">
+
+      <div id="tokenUsagePanel" class="token-usage-panel hidden">
+        <div class="token-usage-title">
+          <span>🧮</span>
+          <div>
+            <strong>Token usage for this generation</strong>
+            <small id="tokenUsageEstimated">Waiting for provider usage.</small>
+          </div>
+        </div>
+        <div class="token-usage-grid">
+          <div><span>Total</span><strong id="tokenUsageTotal">0</strong></div>
+          <div><span>Prompt</span><strong id="tokenUsagePrompt">0</strong></div>
+          <div><span>Completion</span><strong id="tokenUsageCompletion">0</strong></div>
+          <div><span>Model</span><strong id="tokenUsageModel">-</strong></div>
+          <div><span>Source</span><strong id="tokenUsageSource">-</strong></div>
+        </div>
+      </div>
+
+      <div id="multiStoryPanel" class="multi-story-panel hidden">
+        <div class="multi-story-header">
+          <span>📚</span>
+          <div>
+            <strong id="multiStoryTitle">Multi-story generation</strong>
+            <small id="multiStorySummary">StoryForge generated multiple backlog items.</small>
+          </div>
+        </div>
+        <div id="multiStoryList" class="multi-story-list"></div>
+        <p class="muted">Select any generated item above to preview it. Use <strong>Save to Backlog</strong> to store the generated hierarchy as local backlog items.</p>
+      </div>
+
+      <details id="requirementQualityDetails" class="quality-explainer" open>
+        <summary>
+          <span>🧪 <span id="readinessIssueLabel">Item</span> Readiness Check</span>
+          <span id="qualityScoreBadge" class="quality-badge quality-needs_clarification">Needs clarification</span>
+        </summary>
+
+        <div class="quality-grid">
+          <div class="quality-tile">
+            <h4>Readiness</h4>
+            <p id="qualityReadyValue">Generate a Story to evaluate readiness.</p>
+          </div>
+          <div class="quality-tile">
+            <h4>Recommended action</h4>
+            <p id="qualityActionValue">No recommendation yet.</p>
+          </div>
+          <div class="quality-tile quality-wide">
+            <h4>Reason</h4>
+            <p id="qualityReasonValue">StoryForge will check whether the request is ready for a sprint-sized implementation Story.</p>
+          </div>
+          <div class="quality-tile quality-wide">
+            <h4>Missing information</h4>
+            <ul id="qualityMissingList">
+              <li>No readiness check available yet.</li>
+            </ul>
+          </div>
+          <div class="quality-tile quality-wide">
+            <h4>Assumptions</h4>
+            <ul id="qualityAssumptionsList">
+              <li>No assumptions recorded yet.</li>
+            </ul>
+          </div>
+        </div>
+      </details>
+
+      <div class="status-pill" id="sprintFitPill">Not generated</div>
+      <label>Summary</label>
+      <input id="storySummary" type="text">
+      <label>Description</label>
+      <textarea id="storyDescription"></textarea>
+      <label>Acceptance Criteria</label>
+      <textarea id="storyAcceptanceCriteria"></textarea>
+      <label>Definition of Done</label>
+      <textarea id="storyDefinitionOfDone"></textarea>
+      <label>Deliverables</label>
+      <textarea id="storyDeliverables"></textarea>
+      <label>Implementation Notes</label>
+      <textarea id="storyImplementationNotes"></textarea>
+
+      <details id="reviewNotesDetails" class="review-explainer" open>
+        <summary>
+          <span>🧭 Architecture & Delivery Recommendations</span>
+          <span class="review-badge">AI Review</span>
+        </summary>
+        <div class="review-grid">
+          <div class="review-tile"><h4>Architecture</h4><ul id="architectureConsiderationsList"></ul></div>
+          <div class="review-tile"><h4>Dependencies</h4><ul id="dependencyNotesList"></ul></div>
+          <div class="review-tile"><h4>Scope Warnings</h4><ul id="scopeWarningsList"></ul></div>
+          <div class="review-tile"><h4>Questions to Clarify</h4><ul id="questionsToClarifyList"></ul></div>
+          <div class="review-tile review-wide"><h4>Recommended Follow-ups</h4><ul id="recommendedFollowupsList"></ul></div>
+        </div>
+      </details>
+    </div>
+  </article>
+
+  <article id="childWorkPanel" class="result-card subtasks-result">
+    <div class="card-title-row">
+      <h2>☑ <span id="childWorkTitle">Subtasks</span> (<span id="subtaskCount">0</span>)</h2>
+      <button id="autoGenerateButton" class="mini-button" type="button">✦ Auto-generate</button>
+    </div>
+
+    <div id="emptySubtasksState" class="empty-state">
+      <img class="empty-art checklist-art" src="{{ url_for('static', filename='img/storyforge-checklist.png') }}" alt="">
+      <h3><span id="emptyChildWorkTitle">Subtasks</span> will appear here</h3>
+      <p id="emptyChildWorkText">Break the story into actionable steps with AI assistance.</p>
+    </div>
+
+    <div id="subtasksOutput" class="subtasks-list hidden"></div>
+  </article>
+</section>
+
+<section class="action-bar">
+  <button id="clearButton" class="secondary-button" type="button">🗑 Clear All</button>
+  <div class="action-spacer"></div>
+  <button id="saveDraftButton" class="secondary-button" type="button">💾 Save to Backlog</button>
+  <button id="createJiraButton" class="primary-gradient" type="button">◆ Publish Directly to Jira</button>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

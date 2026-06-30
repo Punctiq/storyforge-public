@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% set active_page = "map" %}
+{% block title %}Backlog Map · StoryForge{% endblock %}
+
+{% macro render_node(node, depth=0) -%}
+  <li class="map-node map-depth-{{ depth }} map-type-{{ (node.issue_type or 'item')|lower|replace(' ', '-') }}">
+    <div class="map-card" tabindex="0">
+      <div class="map-card-top">
+        <span class="map-orb">{% if node.issue_type == 'Epic' %}🌌{% elif node.issue_type == 'Story' %}📘{% elif node.issue_type == 'Sub-task' %}🔹{% elif node.issue_type == 'Task' %}✅{% elif node.issue_type == 'Bug' %}🐞{% else %}✨{% endif %}</span>
+        <span class="chip chip-blue">{{ node.issue_type or 'Item' }}</span>
+        <span class="chip chip-purple">{{ node.status or 'Draft' }}</span>
+      </div>
+      <h3>{{ node.title }}</h3>
+      <div class="map-card-actions">
+        {% if node.url %}<a href="{{ node.url }}">Open</a>{% endif %}
+        {% if node.tokens %}<span>{{ "{:,}".format(node.tokens) }} tokens</span>{% endif %}
+      </div>
+    </div>
+    {% if node.children %}
+      <ul class="map-children">
+        {% for child in node.children %}
+          {{ render_node(child, depth + 1) }}
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </li>
+{%- endmacro %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Backlog Mind Map <span class="title-sparkle">✦</span></h1>
+    <p>See the relationships between Epics, Stories and Sub-tasks before publishing to Jira.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/backlog">📦 Backlog</a>
+    <a class="soft-button" href="/generate">🪄 Generate</a>
+  </div>
+</section>
+
+<section class="map-stats">
+  <div><span>Total items</span><strong>{{ mind_map.total_items }}</strong></div>
+  <div><span>Epics</span><strong>{{ mind_map.epic_count }}</strong></div>
+  <div><span>Stories</span><strong>{{ mind_map.story_count }}</strong></div>
+</section>
+
+<section class="mindmap-shell">
+  {% if mind_map.roots %}
+    <div class="map-help">💡 Click any backlog node with an <strong>Open</strong> link to edit it. Epic child Stories are stored separately, so you can refine or generate Sub-tasks later.</div>
+    <ul class="mindmap-root">
+      {% for node in mind_map.roots %}
+        {{ render_node(node, 0) }}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-history">
+      <div>🧭</div>
+      <h2>No map yet</h2>
+      <p class="muted">Save generated items to the local backlog and the hierarchy will appear here.</p>
+      <a class="primary-gradient inline-action" href="/generate">Generate first item</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set active_page = "projects" %}
+{% block title %}Projects · StoryForge{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Projects <span class="title-sparkle">✦</span></h1>
+    <p>Project configuration for Jira generation. Persistence and per-project mappings can be added later.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/generate">🪄 Generate</a>
+  </div>
+</section>
+
+<section class="content-grid two-columns">
+  <article class="pretty-card project-card">
+    <div class="section-heading">
+      <span class="section-icon">▱</span>
+      <div>
+        <h2>Default Jira project</h2>
+        <p>The current default project is loaded from <code>JIRA_DEFAULT_PROJECT_KEY</code>.</p>
+      </div>
+    </div>
+
+    <div class="project-key-card">
+      <span class="project-avatar">{{ (default_project_key or "CVBOH")[:2] }}</span>
+      <div>
+        <strong>{{ default_project_key or "CVBOH" }}</strong>
+        <small>Default project for generated Stories</small>
+      </div>
+    </div>
+
+    <div class="info-strip">
+      <span>✨</span>
+      <p>You can still override the project key directly on the Generate page before creating Jira issues.</p>
+    </div>
+  </article>
+
+  <article class="pretty-card">
+    <div class="section-heading">
+      <span class="section-icon">🧭</span>
+      <div>
+        <h2>Next project features</h2>
+        <p>Good candidates for the next iteration.</p>
+      </div>
+    </div>
+
+    <div class="feature-list">
+      <div><span>1</span>Save multiple Jira projects.</div>
+      <div><span>2</span>Map project-specific issue types.</div>
+      <div><span>3</span>Map project-specific Story Points fields.</div>
+      <div><span>4</span>Map External System Reference fields.</div>
+      <div><span>5</span>Set default labels per project.</div>
+    </div>
+  </article>
+</section>
+{% endblock %}

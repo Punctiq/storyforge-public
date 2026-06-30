@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% set active_page = "backlog" %}
+{% block title %}Backlog Item · StoryForge{% endblock %}
+
+{% macro text_list(items) -%}
+{{ (items or [])|join('\n') }}
+{%- endmacro %}
+
+{% block content %}
+{% set draft = item.get('draft') or {} %}
+{% set story = draft.get('story') or {} %}
+{% set subtasks = draft.get('subtasks') or [] %}
+{% set requirement_quality = draft.get('requirement_quality') or {} %}
+{% set generation_usage = item.get('generation_usage') or {} %}
+{% set is_epic_flow = story.get('issue_type') == 'Epic' or item.get('generation_mode') == 'epic_breakdown' %}
+{% set child_label = 'Linked Child Stories' if is_epic_flow else 'Subtasks' %}
+{% set issue_label = story.get('issue_type') or 'Item' %}
+
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Backlog Item <span class="title-sparkle">✦</span></h1>
+    <p>Edit locally, mark readiness, then publish to Jira when you explicitly choose.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/backlog">← Backlog</a>
+    <a class="soft-button" href="/map">🧭 Map</a>
+    {% if not is_epic_flow %}
+      <a class="soft-button" href="/generate?issue_type=Story&generation_mode=subtask_expansion&story_intent={{ item.get('story_intent') or 'technical_delivery' }}&implementation_profile={{ item.get('implementation_profile') or 'auto' }}&project_key={{ item.get('project_key') or default_project or 'CVBOH' }}&description={{ ('Expand this saved Story into concrete implementation Sub-tasks.\n\nStory: ' ~ (story.get('summary') or '') ~ '\n\nDescription:\n' ~ (story.get('description') or ''))|urlencode }}">☑ Generate Subtasks</a>
+    {% endif %}
+    <a class="soft-button" href="/generate">🪄 Generate</a>
+  </div>
+</section>
+
+<section class="wizard-card backlog-editor-card">
+  <form method="post" action="/backlog/{{ item.get('id') }}/update">
+    <div class="field-grid backlog-field-grid">
+      <label class="field">
+        <span>Project Key</span>
+        <input name="project_key" type="text" value="{{ item.get('project_key') or default_project or 'CVBOH' }}">
+      </label>
+      <label class="field">
+        <span>Issue Type</span>
+        <select name="issue_type" {% if item.get('status') == 'Published' %}disabled{% endif %}>
+          {% for option in issue_types %}
+            <option value="{{ option.id }}" {% if story.get('issue_type', 'Story') == option.id %}selected{% endif %}>{{ option.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Status</span>
+        <select name="status" {% if item.get('status') == 'Published' %}disabled{% endif %}>
+          {% for item_status in backlog_statuses %}
+            <option value="{{ item_status }}" {% if item.get('status') == item_status %}selected{% endif %}>{{ item_status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>Generation Mode</span>
+        <input name="generation_mode" type="text" value="{{ item.get('generation_mode') or 'single_story' }}">
+      </label>
+      <label class="field">
+        <span>Story Intent</span>
+        <input name="story_intent" type="text" value="{{ item.get('story_intent') or 'technical_delivery' }}">
+      </label>
+      <label class="field">
+        <span>Implementation Profile</span>
+        <input name="implementation_profile" type="text" value="{{ item.get('implementation_profile') or 'auto' }}">
+      </label>
+    </div>
+
+    <div class="chip-row">
+      <span class="chip chip-purple">{{ item.get('status', 'Draft') }}</span>
+      <span class="chip chip-blue">{{ story.get('issue_type', 'Story') }}</span>
+      <span class="chip chip-blue">{{ item.get('generation_mode', 'single_story') }}</span>
+      {% if item.get('story_count') %}<span class="chip chip-gold">Story {{ item.get('story_index') }} / {{ item.get('story_count') }}</span>{% endif %}
+      {% if item.get('jira_story_key') %}<span class="chip chip-green">Published as {{ item.get('jira_story_key') }}</span>{% endif %}
+      {% if is_epic_flow %}
+        <span class="chip chip-blue">{{ child_items|length }} linked child Stories</span>
+      {% else %}
+        <span class="chip chip-blue">{{ subtasks|length }} {{ child_label|lower }}</span>
+      {% endif %}
+      <span class="chip chip-gold">{{ requirement_quality.get('score', 'needs_clarification') }}</span>
+      {% if generation_usage %}<span class="chip chip-blue">{{ "{:,}".format(generation_usage.get('total_tokens', 0)) }} tokens</span>{% endif %}
+    </div>
+
+    {% if parent_item %}
+      {% set parent_story = (parent_item.get('draft') or {}).get('story') or {} %}
+      <div class="info-strip relation-strip">
+        <span>↳</span>
+        <p>This Story belongs to Epic <a href="/backlog/{{ parent_item.get('id') }}"><strong>{{ parent_story.get('summary') or parent_item.get('title') }}</strong></a>.</p>
+      </div>
+    {% endif %}
+
+    <label class="field wide-field">
+      <span>Source Prompt</span>
+      <textarea name="description">{{ item.get('description') or '' }}</textarea>
+    </label>
+
+    <div class="generated-output backlog-edit-grid">
+      <label>Summary</label>
+      <input name="summary" type="text" value="{{ story.get('summary') or '' }}" {% if item.get('status') == 'Published' %}readonly{% endif %}>
+
+      <label>Description</label>
+      <textarea name="story_description" {% if item.get('status') == 'Published' %}readonly{% endif %}>{{ story.get('description') or '' }}</textarea>
+
+      <label>Acceptance Criteria</label>
+      <textarea name="acceptance_criteria" {% if item.get('status') == 'Published' %}readonly{% endif %}>{{ text_list(story.get('acceptance_criteria')) }}</textarea>
+
+      <label>Definition of Done</label>
+      <textarea name="definition_of_done" {% if item.get('status') == 'Published' %}readonly{% endif %}>{{ text_list(story.get('definition_of_done')) }}</textarea>
+
+      <label>Deliverables</label>
+      <textarea name="deliverables" {% if item.get('status') == 'Published' %}readonly{% endif %}>{{ text_list(story.get('deliverables')) }}</textarea>
+
+      <label>Implementation Notes</label>
+      <textarea name="implementation_notes" {% if item.get('status') == 'Published' %}readonly{% endif %}>{{ text_list(story.get('implementation_notes')) }}</textarea>
+    </div>
+
+    <div class="action-bar backlog-actions-inline">
+      <button class="secondary-button" type="submit" {% if item.get('status') == 'Published' %}disabled{% endif %}>💾 Save Changes</button>
+    </div>
+  </form>
+</section>
+
+{% if generation_usage %}
+<section class="pretty-card token-backlog-card">
+  <div class="section-heading">
+    <span class="section-icon">🧮</span>
+    <div>
+      <h2>Generation token usage</h2>
+      <p>{{ generation_usage.get('model', 'unknown model') }} · {{ generation_usage.get('source', 'unknown source') }} · {{ 'estimated' if generation_usage.get('estimated') else 'provider reported' }}</p>
+    </div>
+  </div>
+  <div class="token-breakdown">
+    <div><span>Total tokens</span><strong>{{ "{:,}".format(generation_usage.get('total_tokens', 0)) }}</strong></div>
+    <div><span>Prompt tokens</span><strong>{{ "{:,}".format(generation_usage.get('prompt_tokens', 0)) }}</strong></div>
+    <div><span>Completion tokens</span><strong>{{ "{:,}".format(generation_usage.get('completion_tokens', 0)) }}</strong></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="result-grid backlog-detail-grid">
+  <article class="result-card">
+    <div class="card-title-row">
+      <h2>🧪 {{ issue_label }} Readiness</h2>
+      <span class="chip chip-purple">{{ requirement_quality.get('score', 'needs_clarification') }}</span>
+    </div>
+    <p><strong>Ready:</strong> {{ 'Yes' if requirement_quality.get('ready_for_story_generation') else 'No' }}</p>
+    <p class="muted">{{ requirement_quality.get('reason') or 'No reason recorded.' }}</p>
+    <h4>Missing information</h4>
+    <ul>{% for entry in requirement_quality.get('missing_information') or [] %}<li>{{ entry }}</li>{% else %}<li>No items recorded.</li>{% endfor %}</ul>
+    <h4>Assumptions</h4>
+    <ul>{% for entry in requirement_quality.get('assumptions') or [] %}<li>{{ entry }}</li>{% else %}<li>No assumptions recorded.</li>{% endfor %}</ul>
+  </article>
+
+  <article class="result-card">
+    <div class="card-title-row">
+      <h2>☑ {{ child_label }}</h2>
+      <span class="chip chip-blue">{{ child_items|length if is_epic_flow else subtasks|length }}</span>
+    </div>
+
+    {% if is_epic_flow %}
+      {% if child_items %}
+        <div class="timeline-list">
+          {% for child in child_items %}
+            {% set child_draft = child.get('draft') or {} %}
+            {% set child_story = child_draft.get('story') or {} %}
+            <a class="relation-card" href="/backlog/{{ child.get('id') }}">
+              <span class="timeline-number">{{ loop.index }}</span>
+              <span>
+                <strong>{{ child_story.get('summary') or child.get('title') or 'Untitled child Story' }}</strong>
+                <small>{{ child.get('status') }} · {{ (child_story.get('description') or 'No description.')[:140] }}{% if (child_story.get('description') or '')|length > 140 %}...{% endif %}</small>
+              </span>
+              <span class="chip chip-blue">Story</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No linked child Stories saved yet. Save the Epic generation to Backlog to split children into editable Story items.</p>
+      {% endif %}
+    {% else %}
+      {% for subtask in subtasks %}
+        <details class="accordion" {% if loop.first %}open{% endif %}>
+          <summary>{{ loop.index }}. {{ subtask.get('summary') or 'Untitled child item' }}</summary>
+          <div class="subtask-detail-grid">
+            <div><h5>Description</h5><p>{{ subtask.get('description') or 'No description.' }}</p></div>
+            <div><h5>Size</h5><p>{{ subtask.get('size') or 'M' }}</p></div>
+            <div><h5>Acceptance Criteria</h5><ul>{% for entry in subtask.get('acceptance_criteria') or [] %}<li>{{ entry }}</li>{% else %}<li>No items.</li>{% endfor %}</ul></div>
+            <div><h5>Definition of Done</h5><ul>{% for entry in subtask.get('definition_of_done') or [] %}<li>{{ entry }}</li>{% else %}<li>No items.</li>{% endfor %}</ul></div>
+          </div>
+        </details>
+      {% else %}
+        <p class="muted">No subtasks generated. You can generate subtasks later from this saved Story.</p>
+      {% endfor %}
+    {% endif %}
+  </article>
+</section>
+
+<section class="action-bar">
+  <form method="post" action="/backlog/{{ item.get('id') }}/duplicate">
+    <button class="secondary-button" type="submit">⧉ Duplicate</button>
+  </form>
+  <form method="post" action="/backlog/{{ item.get('id') }}/archive">
+    <button class="secondary-button" type="submit">Archive</button>
+  </form>
+  <form method="post" action="/backlog/{{ item.get('id') }}/delete" onsubmit="return confirm('Delete this local backlog item? This does not delete Jira issues.');">
+    <button class="secondary-button danger" type="submit">Delete Local Draft</button>
+  </form>
+  <div class="action-spacer"></div>
+  {% if item.get('status') != 'Published' %}
+    <form method="post" action="/backlog/{{ item.get('id') }}/publish" onsubmit="return confirm('Publish this backlog item to Jira now?');">
+      <input type="hidden" name="project_key" value="{{ item.get('project_key') or default_project or 'CVBOH' }}">
+      <button class="primary-gradient" type="submit">◆ Publish {{ issue_label }} to Jira</button>
+    </form>
+  {% else %}
+    <span class="chip chip-green">Already published to Jira</span>
+  {% endif %}
+</section>
+{% endblock %}

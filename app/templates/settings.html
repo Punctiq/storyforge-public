@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% set active_page = "settings" %}
+{% block title %}Settings · StoryForge{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>Settings <span class="title-sparkle">✦</span></h1>
+    <p>Read-only configuration status. Values are loaded from the local <code>.env</code> file.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/generate">🪄 Generate</a>
+  </div>
+</section>
+
+{% set env_items = [
+  ("AI_API_KEY", "AI draft generation"),
+  ("AI_MODEL", "AI model name"),
+  ("ATLASSIAN_BASE_URL", "Jira base URL"),
+  ("ATLASSIAN_EMAIL", "Atlassian account email"),
+  ("ATLASSIAN_API_TOKEN", "Atlassian API token"),
+  ("JIRA_DEFAULT_PROJECT_KEY", "Default Jira project"),
+  ("JIRA_STORY_ISSUE_TYPE", "Parent Story issue type"),
+  ("JIRA_SUBTASK_ISSUE_TYPE", "Sub-task issue type"),
+  ("JIRA_CREATE_ENABLED", "Real Jira create enabled"),
+  ("JIRA_DRY_RUN", "Dry-run mode"),
+  ("JIRA_DEFAULT_LABELS", "Default Jira labels"),
+  ("JIRA_STORY_POINTS_FIELD", "Story Points custom field"),
+  ("JIRA_EXTERNAL_REFERENCE_FIELD", "External System Reference field")
+] %}
+
+<section class="settings-grid">
+  <article class="pretty-card settings-card">
+    <div class="section-heading">
+      <span class="section-icon">⚙</span>
+      <div>
+        <h2>Environment configuration</h2>
+        <p>Secrets are not displayed. Only configured / missing status is shown.</p>
+      </div>
+    </div>
+
+    <div class="config-table">
+      {% for name, description in env_items %}
+        {% set value = config.get(name) %}
+        <div class="config-row">
+          <div>
+            <strong>{{ name }}</strong>
+            <span>{{ description }}</span>
+          </div>
+          {% if value %}
+            <span class="config-badge ok">Configured</span>
+          {% else %}
+            <span class="config-badge missing">Missing</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <aside class="pretty-card visual-card settings-help">
+    <img src="{{ url_for('static', filename='img/storyforge-checklist.png') }}" alt="">
+    <h2>Safe by default</h2>
+    <p>Keep Jira creation disabled or use dry-run mode until you are ready to create real Story and Subtask items.</p>
+    <div class="env-example">
+      <code>JIRA_CREATE_ENABLED=false</code>
+      <code>JIRA_DRY_RUN=true</code>
+    </div>
+  </aside>
+</section>
+{% endblock %}

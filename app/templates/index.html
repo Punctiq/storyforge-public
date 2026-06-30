@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StoryForge</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">⚒</div>
+        <div>
+          <div class="brand-title">StoryForge</div>
+          <div class="brand-subtitle">Jira AI Builder</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a class="nav-item" href="#">Dashboard</a>
+        <a class="nav-item active" href="#">Generate</a>
+        <a class="nav-item" href="#">Templates</a>
+        <a class="nav-item" href="#">Projects</a>
+        <a class="nav-item" href="#">History</a>
+        <a class="nav-item" href="#">Settings</a>
+      </nav>
+
+      <div class="workspace-card">
+        <div class="workspace-icon">🏢</div>
+        <div>
+          <div class="workspace-title">Cloud Vanguard</div>
+          <div class="workspace-subtitle">Enterprise Workspace</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="hero">
+        <div>
+          <h1>Generate Jira Story</h1>
+          <p>Turn rough ideas into structured Jira stories with attached subtasks.</p>
+        </div>
+        <div class="status-panel">
+          <div class="status-item"><span class="ok">●</span> AI Ready</div>
+          <div class="status-item"><span class="ok">●</span> Template Loaded</div>
+          <div class="status-item"><span class="warn">●</span> Jira Create requires .env</div>
+        </div>
+      </section>
+
+      <section class="card form-card">
+        <div class="form-grid">
+          <label>
+            Project Key
+            <input id="projectKey" value="{{ default_project }}" />
+          </label>
+          <label>
+            Issue Type
+            <input value="Story" disabled />
+          </label>
+          <label>
+            Story Intent
+            <select id="storyIntent">
+              {% for item in story_intents %}
+                <option value="{{ item.id }}">{{ item.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Implementation Profile
+            <select id="implementationProfile">
+              {% for item in implementation_profiles %}
+                <option value="{{ item.id }}">{{ item.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card input-card">
+        <div class="card-header">
+          <h2>Describe what you want to build</h2>
+          <span id="counter">0 / 2000</span>
+        </div>
+        <textarea id="description" maxlength="2000" placeholder="Example: Build AI Agent for Jira Story and Subtask Generation..."></textarea>
+        <div class="actions">
+          <button class="button secondary" id="clearBtn">Clear</button>
+          <button class="button primary" id="generateBtn">✨ Generate Draft</button>
+        </div>
+      </section>
+
+      <section id="warningBox" class="warning hidden"></section>
+
+      <section class="results-grid">
+        <article class="card result-card">
+          <div class="card-header">
+            <h2>Generated Story</h2>
+            <span id="sprintFit" class="pill">Not generated</span>
+          </div>
+          <label>Summary</label>
+          <input id="storySummary" />
+          <label>Description</label>
+          <textarea id="storyDescription" class="small-textarea"></textarea>
+          <label>Acceptance Criteria</label>
+          <textarea id="acceptanceCriteria" class="small-textarea"></textarea>
+          <label>Definition of Done</label>
+          <textarea id="definitionOfDone" class="small-textarea"></textarea>
+          <label>Deliverables</label>
+          <textarea id="deliverables" class="small-textarea"></textarea>
+          <label>Implementation Notes</label>
+          <textarea id="implementationNotes" class="small-textarea"></textarea>
+        </article>
+
+        <article class="card result-card">
+          <div class="card-header">
+            <h2>Subtasks</h2>
+            <span id="subtaskCount" class="pill">0</span>
+          </div>
+          <div id="subtasksList" class="subtasks-list muted">No subtasks generated yet.</div>
+        </article>
+      </section>
+
+      <section class="card bottom-actions">
+        <button class="button secondary" id="saveDraftBtn">💾 Save Draft</button>
+        <button class="button secondary" id="regenerateBtn">↻ Regenerate</button>
+        <button class="button primary" id="createJiraBtn">◆ Create Story + Subtasks in Jira</button>
+      </section>
+
+      <section id="jiraResult" class="card result-output hidden"></section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

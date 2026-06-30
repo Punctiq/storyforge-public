@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% set active_page = "history" %}
+{% block title %}History · StoryForge{% endblock %}
+
+{% macro list_items(items) -%}
+  {% if items %}
+    <ul>
+      {% for item in items %}
+        <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No items recorded.</p>
+  {% endif %}
+{%- endmacro %}
+
+{% macro story_detail_grid(story, quality={}) -%}
+  {% set issue_label = story.issue_type or story.get('issue_type', 'Story') if story.get is defined else story.issue_type or 'Story' %}
+  <div class="detail-grid">
+    <div class="detail-tile tile-quality">
+      <h4>🧪 {{ issue_label }} Readiness Check</h4>
+      {% set rq = quality if quality else {} %}
+      <p><strong>Score:</strong> {{ rq.score or "needs_clarification" }}</p>
+      <p><strong>Ready:</strong> {{ "Yes" if rq.ready_for_story_generation else "No" }}</p>
+      <p><strong>Reason:</strong> {{ rq.reason or "No readiness reason recorded." }}</p>
+      <p><strong>Missing information:</strong></p>
+      {{ list_items(rq.missing_information) }}
+      <p><strong>Assumptions:</strong></p>
+      {{ list_items(rq.assumptions) }}
+      {% if rq.recommended_action %}
+        <p><strong>Recommended action:</strong> {{ rq.recommended_action }}</p>
+      {% endif %}
+    </div>
+    <div class="detail-tile tile-green">
+      <h4>▤ Description</h4>
+      <p>{{ story.description or "No description recorded." }}</p>
+    </div>
+    <div class="detail-tile tile-mint">
+      <h4>✓ Acceptance Criteria</h4>
+      {{ list_items(story.acceptance_criteria) }}
+    </div>
+    <div class="detail-tile tile-blue">
+      <h4>⚑ Definition of Done</h4>
+      {{ list_items(story.definition_of_done) }}
+    </div>
+    <div class="detail-tile tile-purple">
+      <h4>◇ Deliverables</h4>
+      {{ list_items(story.deliverables) }}
+    </div>
+    <div class="detail-tile tile-gold">
+      <h4>▣ Implementation Notes</h4>
+      {{ list_items(story.implementation_notes) }}
+    </div>
+    <div class="detail-tile tile-review">
+      <h4>🧭 Architecture & Delivery Recommendations</h4>
+      {% set rn = story.review_notes if story.review_notes is defined else {} %}
+      <p><strong>Architecture:</strong></p>
+      {{ list_items(rn.architecture_considerations) }}
+      <p><strong>Dependencies:</strong></p>
+      {{ list_items(rn.dependency_notes) }}
+      <p><strong>Scope warnings:</strong></p>
+      {{ list_items(rn.scope_warnings) }}
+      <p><strong>Questions to clarify:</strong></p>
+      {{ list_items(rn.questions_to_clarify) }}
+      <p><strong>Recommended follow-ups:</strong></p>
+      {{ list_items(rn.recommended_followups) }}
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro subtask_details(subtask) -%}
+  <div class="subtask-detail-grid">
+    <div>
+      <h5>Description</h5>
+      <p>{{ subtask.description or "No description recorded." }}</p>
+    </div>
+    <div>
+      <h5>Acceptance Criteria</h5>
+      {{ list_items(subtask.acceptance_criteria) }}
+    </div>
+    <div>
+      <h5>Definition of Done</h5>
+      {{ list_items(subtask.definition_of_done) }}
+    </div>
+    <div>
+      <h5>Deliverables</h5>
+      {{ list_items(subtask.deliverables) }}
+    </div>
+    <div>
+      <h5>Recommendations / Watch-outs</h5>
+      {{ list_items(subtask.review_notes) }}
+    </div>
+  </div>
+{%- endmacro %}
+
+{% block content %}
+<section class="page-header">
+  <img class="cloud-art" src="{{ url_for('static', filename='img/storyforge-clouds.png') }}" alt="" aria-hidden="true">
+  <div>
+    <h1>History <span class="title-sparkle">✦</span></h1>
+    <p>View and revisit your generated stories and prompts.</p>
+  </div>
+  <div class="header-actions">
+    <a class="soft-button" href="/history">↻ Refresh</a>
+    <form method="post" action="/history/clear">
+      <button class="soft-button danger" type="submit">Clear history</button>
+    </form>
+  </div>
+</section>
+
+<section class="history-shell">
+  <div class="tabs">
+    <a class="tab {% if active_tab == 'created' %}active{% endif %}" href="/history?tab=created">Created Items <span>{{ created_entries|length }}</span></a>
+    <a class="tab {% if active_tab != 'created' %}active{% endif %}" href="/history?tab=prompts">Prompt History <span>{{ prompt_entries|length }} runs</span></a>
+  </div>
+
+  {% set entries = created_entries if active_tab == 'created' else prompt_entries %}
+
+  {% if entries %}
+    <div class="history-list">
+      {% for entry in entries %}
+        {% set draft = entry.draft or entry.payload.draft if entry.payload is defined and entry.payload.draft is defined else entry.draft %}
+        {% set drafts = entry.drafts if entry.drafts is defined and entry.drafts else ([draft] if draft else []) %}
+        {% set story_count = entry.generated_story_count if entry.generated_story_count is defined else drafts|length %}
+        {% set story = draft.story if draft and draft.story is defined else {} %}
+        {% set subtasks = draft.subtasks if draft and draft.subtasks is defined else [] %}
+        {% set jira = entry.jira_result if entry.jira_result is defined else entry.payload.jira_result if entry.payload is defined and entry.payload.jira_result is defined else {} %}
+
+        <article class="history-card">
+          <div class="history-card-header">
+            <div class="history-icon">📄</div>
+            <div>
+              <h2>{{ story.summary or entry.summary or "Untitled StoryForge draft" }}</h2>
+              <p class="muted">{{ entry.created_at or entry.timestamp or "Unknown time" }}</p>
+              <div class="chip-row">
+                <span class="chip chip-purple">Mode: {{ entry.generation_mode or "single_story" }}</span>
+                <span class="chip chip-purple">Intent: {{ entry.story_intent or entry.template_id or "unknown" }}</span>
+                <span class="chip chip-blue">Profile: {{ entry.implementation_profile or "unknown" }}</span>
+                {% if story_count and story_count > 1 %}
+                  <span class="chip chip-green">Generated: {{ story_count }} Items</span>
+                {% endif %}
+                {% if story.sprint_fit is defined %}
+                  <span class="chip chip-gold">Risk: {{ story.sprint_fit.risk_level or "medium" }}</span>
+                {% endif %}
+                {% if jira and jira.story %}
+                  <span class="chip chip-green">Jira: {{ jira.story.key }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="subtask-badge">{% if story_count and story_count > 1 %}▤ {{ story_count }} stories{% else %}☑ {{ subtasks|length }} {{ 'child Stories' if story.issue_type == 'Epic' else 'subtasks' }}{% endif %}</div>
+          </div>
+
+          <div class="history-summary-grid">
+            <div class="prompt-preview">
+              <h3>🪄 Original Prompt</h3>
+              <p>{{ entry.description or entry.prompt or entry.user_input or "No prompt recorded." }}</p>
+            </div>
+            <div class="story-preview">
+              <h3>👁 Generated {{ story.issue_type or 'Item' }} preview</h3>
+              <p>{{ story.description[:420] if story.description else "No generated story recorded." }}{% if story.description and story.description|length > 420 %}...{% endif %}</p>
+            </div>
+          </div>
+
+
+          {% if drafts|length > 1 %}
+            <details class="accordion" open>
+              <summary>Generated Items in this run ({{ drafts|length }})</summary>
+              <div class="timeline-list">
+                {% for generated_draft in drafts %}
+                  {% set generated_story = generated_draft.story if generated_draft and generated_draft.story is defined else {} %}
+                  {% set generated_subtasks = generated_draft.subtasks if generated_draft and generated_draft.subtasks is defined else [] %}
+                  <details class="timeline-item" {% if loop.first %}open{% endif %}>
+                    <summary>
+                      <span class="timeline-number">{{ loop.index }}</span>
+                      <span class="timeline-text">
+                        <strong>{{ generated_story.summary or 'Untitled generated item' }}</strong>
+                        <small>{{ generated_subtasks|length }} subtasks · {{ generated_story.description[:140] if generated_story.description else 'No description recorded.' }}{% if generated_story.description and generated_story.description|length > 140 %}...{% endif %}</small>
+                      </span>
+                    </summary>
+                    {{ story_detail_grid(generated_story, generated_draft.requirement_quality if generated_draft and generated_draft.requirement_quality is defined else {}) }}
+                  </details>
+                {% endfor %}
+              </div>
+            </details>
+          {% endif %}
+
+          <details class="accordion" open>
+            <summary>Full {{ story.issue_type or 'Item' }} details</summary>
+            {{ story_detail_grid(story, draft.requirement_quality if draft and draft.requirement_quality is defined else {}) }}
+          </details>
+
+          <details class="accordion subtasks-accordion" open>
+            <summary>Generated {{ 'Child Stories' if story.issue_type == 'Epic' else 'Subtasks' }} ({{ subtasks|length }})</summary>
+            <div class="timeline-list">
+              {% for subtask in subtasks %}
+                <details class="timeline-item">
+                  <summary>
+                    <span class="timeline-number">{{ loop.index }}</span>
+                    <span class="timeline-text">
+                      <strong>{{ subtask.summary }}</strong>
+                      <small>{{ subtask.description[:160] }}{% if subtask.description and subtask.description|length > 160 %}...{% endif %}</small>
+                    </span>
+                    {% if jira and jira.subtasks and jira.subtasks[loop.index0] %}
+                      <span class="chip chip-green">{{ jira.subtasks[loop.index0].key }}</span>
+                    {% endif %}
+                  </summary>
+                  {{ subtask_details(subtask) }}
+                </details>
+              {% endfor %}
+            </div>
+          </details>
+
+          <details class="json-details">
+            <summary>Show full JSON record</summary>
+            <pre>{{ entry|tojson(indent=2) }}</pre>
+          </details>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-history">
+      <div>📚✨</div>
+      <h2>No history yet</h2>
+      <p>Generate an item and it will appear here with its prompt and child work.</p>
+      <a class="primary-gradient" href="/generate">Generate first item</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
