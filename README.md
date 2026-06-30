@@ -232,7 +232,7 @@ SECRET_KEY=change-me-local-dev-secret
 ATLASSIAN_BASE_URL=https://your-domain.atlassian.net
 ATLASSIAN_EMAIL=your.email@example.com
 ATLASSIAN_API_TOKEN=your-atlassian-api-token
-JIRA_DEFAULT_PROJECT_KEY=CVBOH
+JIRA_DEFAULT_PROJECT_KEY=DEMO
 JIRA_STORY_ISSUE_TYPE=Story
 JIRA_SUBTASK_ISSUE_TYPE=Sub-task
 ```
@@ -418,9 +418,23 @@ See [`AGENTS.md`](AGENTS.md) for AI-assisted contribution rules.
 
 # 📄 License
 
-No license is granted unless a `LICENSE` file is added to this repository.
+StoryForge is licensed under the **GNU Affero General Public License v3.0 or later**.
 
-Before using, redistributing, or modifying this project outside the repository owner's intended use, check the repository license status.
+This means that if you modify StoryForge and make it available to users over a network, you must make the corresponding source code available under the same license terms.
+
+## Branding and Trademarks
+
+The StoryForge name, logo, screenshots, visual identity, and project branding are not licensed for use in derivative products, hosted services, commercial offerings, modified distributions, or consulting packages without written permission from Alexandru Raul.
+
+Forks and derivative projects should use a clearly different name and branding unless written permission is granted.
+
+Commercial licensing, private deployments, and alternative licensing terms may be discussed separately with the author.
+
+See also:
+
+- [`LICENSE`](LICENSE)
+- [`NOTICE`](NOTICE)
+- [`TRADEMARKS.md`](TRADEMARKS.md)
 
 ## Local Backlog Dashboard & Token Usage
 
